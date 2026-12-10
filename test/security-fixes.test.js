@@ -439,3 +439,29 @@ test("SQLite quota is atomic and deletion isolates immutable owners and guilds",
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+test("command log lines mark DM commands with a (dm) suffix and leave guild commands unchanged", async () => {
+  const discord = require("discord.js");
+  const listeners = new Map();
+  class FixtureClient { on(event, callback) { listeners.set(event, callback); return this; } }
+  const lines = [];
+  const handlers = loadModule("../built/handlers/DiscordHandlers", {
+    "discord.js": { ...discord, Client: FixtureClient },
+    "../utils": { updateUser: async () => {}, getGuildId: async () => "default-guild",
+      getCommand: async () => ({ command: "search", subCommand: null }), getUserTag: () => "tag", getUserId: () => "uid" },
+    "../models/User": {}, "../models/Ships": {},
+    "../commands/fleet-browser": { FleetBrowserHandler: async () => {} },
+    "../commands": { SearchCommand: async () => {} },
+    "../logging/logging": { commandsLogger: { info: (line) => lines.push(line), error: () => {} } },
+    "../../botconfig.json": "fixture-token", "../../admins.json": [],
+    "@discordjs/rest": { REST: class { setToken() { return this; } } },
+  });
+  handlers.registerOnMessage();
+  const base = { commandName: "search", user: { id: "uid" }, isCommand: () => true,
+    isChatInputCommand: () => true, deferReply: async () => {}, options: { getSubcommand: () => null } };
+  await listeners.get("interactionCreate")({ ...base, guild: null, guildId: null, channelId: "dm-chan" });
+  await listeners.get("interactionCreate")({ ...base, guild: { id: "G1" }, guildId: "G1", channelId: "C1" });
+  assert.equal(lines[0], "[tag-uid] executed command [search] (dm)");
+  assert.equal(lines[1], "[tag-uid] executed command [search]");
+  console.log(lines.join("\n"));
+});

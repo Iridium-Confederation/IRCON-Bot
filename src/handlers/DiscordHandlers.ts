@@ -349,6 +349,11 @@ function getMessageContent(message: Communication) {
     : message.commandName;
 }
 
+export function getCommandOriginSuffix(message: Communication) {
+  const guildId = message.guildId ?? message.guild?.id ?? null;
+  return guildId ? "" : " (dm)";
+}
+
 async function updateCache(message: Communication) {
   await Utils.updateUser(
     message instanceof Discord.Message ? message.author : message.user
@@ -377,7 +382,7 @@ async function processCommand(message: CommandInteraction) {
   commandsLogger.info(
     `[${getUserTag(message)}-${getUserId(
       message
-    )}] executed command [${getMessageContent(message)}]`
+    )}] executed command [${getMessageContent(message)}]${getCommandOriginSuffix(message)}`
   );
 
   switch (command) {
