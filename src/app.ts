@@ -1,3 +1,4 @@
+import "./logging/timestamps";
 import { ShipDao } from "./models/Ships";
 import { refreshShipList } from "./utils";
 import * as discordHandlers from "./handlers/DiscordHandlers";
